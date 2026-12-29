@@ -38,6 +38,21 @@ SELECT CASE
 END
 ```
 
+### Switch expressions inside a condition
+
+When a `switch` is an operand of `||` or `&&`, the generator groups the entire conditional expression with parentheses. For example, a missing `Value` makes this predicate true regardless of `Flag`.
+
+```csharp
+[Projectable]
+public bool Matches(int mode) => Value == null || mode switch
+{
+    0 => Flag,
+    _ => true
+};
+```
+
+The generated predicate is equivalent to `Value == null || (mode == 0 ? Flag : true)`.
+
 ### `and` / `or` Combined Patterns
 
 ```csharp
