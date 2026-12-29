@@ -59,6 +59,15 @@ internal partial class ExpressionSyntaxRewriter
             currentExpression = SyntaxFactory.ConditionalExpression(condition, armExpression, currentExpression);
         }
 
+        // The conditional operator binds more loosely than switch. Keep the
+        // rewritten operand together, including a when guard joined with && above.
+        if (currentExpression is not null &&
+            node.Parent is BinaryExpressionSyntax or ConditionalExpressionSyntax or IsPatternExpressionSyntax
+                or SwitchExpressionSyntax or WhenClauseSyntax)
+        {
+            return SyntaxFactory.ParenthesizedExpression(currentExpression);
+        }
+
         return currentExpression;
     }
 

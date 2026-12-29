@@ -9,6 +9,34 @@ public class SwitchPatternTests : ProjectionExpressionGeneratorTestsBase
     public SwitchPatternTests(ITestOutputHelper testOutputHelper) : base(testOutputHelper) { }
 
     [Fact]
+    public Task SwitchExpression_AsLogicalOrOperand()
+    {
+        var compilation = CreateCompilation(@"
+using EntityFrameworkCore.Projectables;
+
+public class Item
+{
+    public int? Value { get; set; }
+    public bool Flag { get; set; }
+
+    [Projectable]
+    public bool Matches(int mode) => Value == null || mode switch
+    {
+        0 => Flag,
+        _ => true
+    };
+}
+");
+
+        var result = RunGenerator(compilation);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Single(result.GeneratedTrees);
+
+        return Verifier.Verify(result.GeneratedTrees[0].ToString());
+    }
+
+    [Fact]
     public Task SwitchExpressionWithConstantPattern()
     {
         var compilation = CreateCompilation(@"
