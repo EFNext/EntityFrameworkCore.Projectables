@@ -17,6 +17,13 @@ public class Issue227Tests
             0 => Flag,
             _ => true
         };
+
+        [Projectable]
+        public bool MatchesGuard(int mode) => mode switch
+        {
+            0 when Value == null || mode switch { 1 => true, _ => Flag } => Value == null,
+            _ => true
+        };
     }
 
     private class TestContext : DbContext
@@ -51,5 +58,19 @@ public class Issue227Tests
             .Select(item => item.Id);
 
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void NestedSwitchInGuardCannotSelectAnUnmatchedArm()
+    {
+        using var context = new TestContext();
+        context.Database.OpenConnection();
+        context.Database.EnsureCreated();
+        var item = new Item { Value = 1 };
+        context.Items.Add(item);
+        context.SaveChanges();
+
+        Assert.True(item.MatchesGuard(1));
+        Assert.True(context.Items.Any(i => i.MatchesGuard(1)));
     }
 }

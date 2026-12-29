@@ -49,10 +49,16 @@ internal partial class ExpressionSyntaxRewriter
 
             if (arm.WhenClause != null)
             {
+                // A weaker operator on either side must not escape the arm's &&.
+                static ExpressionSyntax AndOperand(ExpressionSyntax operand) =>
+                    operand.Kind() is SyntaxKind.LogicalOrExpression or SyntaxKind.CoalesceExpression or SyntaxKind.ConditionalExpression
+                        ? SyntaxFactory.ParenthesizedExpression(operand)
+                        : operand;
+
                 condition = SyntaxFactory.BinaryExpression(
                     SyntaxKind.LogicalAndExpression,
-                    condition,
-                    (ExpressionSyntax)Visit(arm.WhenClause.Condition)
+                    AndOperand(condition),
+                    AndOperand((ExpressionSyntax)Visit(arm.WhenClause.Condition))
                 );
             }
 
@@ -60,10 +66,9 @@ internal partial class ExpressionSyntaxRewriter
         }
 
         // The conditional operator binds more loosely than switch. Keep the
-        // rewritten operand together, including a when guard joined with && above.
+        // rewritten operand together when the generated source is parsed again.
         if (currentExpression is not null &&
-            node.Parent is BinaryExpressionSyntax or ConditionalExpressionSyntax or IsPatternExpressionSyntax
-                or SwitchExpressionSyntax or WhenClauseSyntax)
+            node.Parent is BinaryExpressionSyntax or ConditionalExpressionSyntax or IsPatternExpressionSyntax or SwitchExpressionSyntax)
         {
             return SyntaxFactory.ParenthesizedExpression(currentExpression);
         }
